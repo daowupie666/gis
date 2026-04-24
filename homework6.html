@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebGIS应用 - 地理信息系统</title>
+    <link rel="stylesheet" href="https://js.arcgis.com/4.28/esri/themes/light/main.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://js.arcgis.com/4.28/"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 页眉样式 */
+        .header {
+            background: linear-gradient(90deg, #2c3e50, #4a6491);
+            color: white;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            z-index: 1000;
+        }
+
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .logo-icon {
+            font-size: 2.5rem;
+            color: #4CAF50;
+            animation: spin 20s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .logo-container h1 {
+            font-size: 1.8rem;
+            font-weight: 600;
+            background: linear-gradient(45deg, #4CAF50, #8BC34A);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header-info {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .current-time {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            backdrop-filter: blur(10px);
+        }
+
+        .weather-info {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 8px 15px;
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        /* 主容器 */
+        .main-container {
+            display: flex;
+            flex: 1;
+            padding: 20px;
+            gap: 20px;
+            min-height: 70vh;
+        }
+
+        /* 侧边栏 */
+        .sidebar-left, .sidebar-right {
+            width: 300px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+            background: rgba(255, 255, 255, 0.9);
+        }
+
+        .widget-panel {
+            padding: 20px;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .widget-panel h3 {
+            color: #2c3e50;
+            font-size: 1.1rem;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #4CAF50;
+        }
+
+        .widget-container {
+            background: rgba(255, 255, 255, 0.7);
+            border-radius: 10px;
+            padding: 15px;
+            border: 1px solid #e0e0e0;
+            min-height: 150px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        /* 地图容器 */
+        .map-container {
+            flex: 1;
+            position: relative;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+        }
+
+        #mapView {
+            width: 100%;
+            height: 100%;
+            border-radius: 15px;
+        }
+
+        /* 地图工具栏 */
+        .map-toolbar {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 100;
+        }
+
+        .tool-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            border: none;
+            background: white;
+            color: #2c3e50;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .tool-btn:hover {
+            background: #4CAF50;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(76, 175, 80, 0.3);
+        }
+
+        /* 比例尺 */
+        #scaleBar {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: white;
+            padding: 8px 12px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            font-size: 0.9rem;
+            z-index: 100;
+        }
+
+        /* 信息统计 */
+        .info-stats {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .stat-value {
+            color: #2c3e50;
+            font-weight: 600;
+            background: #f0f8ff;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.9rem;
+        }
+
+        /* 分析面板 */
+        .analysis-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .analysis-item {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .analysis-select {
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            background: white;
+            color: #333;
+            font-size: 0.9rem;
+        }
+
+        .analysis-btn {
+            padding: 10px 20px;
+            background: linear-gradient(45deg, #4CAF50, #45a049);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .analysis-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(76, 175, 80, 0.3);
+        }
+
+        /* 书签 */
+        .bookmarks {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .bookmark-btn {
+            padding: 10px 15px;
+            background: #f8f9fa;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            color: #2c3e50;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+        }
+
+        .bookmark-btn:hover {
+            background: #e3f2fd;
+            border-color: #4CAF50;
+            transform: translateX(5px);
+        }
+
+        /* 底图库 */
+        .basemap-gallery {
+            background: white;
+            margin: 0 20px 20px 20px;
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .basemap-header {
+            background: linear-gradient(90deg, #2c3e50, #4a6491);
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .basemap-controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        .control-btn {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .control-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(1.1);
+        }
+
+        .basemap-container {
+            padding: 20px;
+            overflow-x: auto;
+        }
+
+        .basemap-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 15px;
+            padding: 10px 0;
+        }
+
+        .basemap-item {
+            position: relative;
+            border-radius: 10px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            border: 3px solid transparent;
+        }
+
+        .basemap-item:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+        }
+
+        .basemap-item.active {
+            border-color: #4CAF50;
+        }
+
+        .basemap-thumb {
+            width: 100%;
+            height: 120px;
+            object-fit: cover;
+            transition: transform 0.3s ease;
+        }
+
+        .basemap-item:hover .basemap-thumb {
+            transform: scale(1.1);
+        }
+
+        .basemap-label {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 8px 10px;
+            font-size: 0.9rem;
+            text-align: center;
+            backdrop-filter: blur(5px);
+        }
+
+        /* 底部信息 */
+        .footer-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            background: #f8f9fa;
+            border-top: 1px solid #e0e0e0;
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .system-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .separator {
+            color: #ddd;
+        }
+
+        /* 弹窗 */
+        .esri-popup {
+            position: absolute;
+            z-index: 1000;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            min-width: 300px;
+            max-width: 400px;
+            display: none;
+        }
+
+        .popup-content {
+            padding: 20px;
+        }
+
+        .popup-content h3 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #4CAF50;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 1200px) {
+            .main-container {
+                flex-direction: column;
+            }
+            
+            .sidebar-left, .sidebar-right {
+                width: 100%;
+                max-height: 300px;
+            }
+            
+            .basemap-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                flex-direction: column;
+                gap: 10px;
+                text-align: center;
+            }
+            
+            .header-info {
+                flex-direction: column;
+                gap: 10px;
+            }
+            
+            .basemap-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .footer-info {
+                flex-direction: column;
+                gap: 10px;
+                text-align: center;
+            }
+        }
+
+        /* 滚动条美化 */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+    </style>
+</head>
+<body>
+    <!-- 页眉区域 -->
+    <header class="header">
+        <div class="logo-container">
+            <i class="fas fa-globe-americas logo-icon"></i>
+            <h1>WebGIS地理信息系统</h1>
+        </div>
+        <div class="header-info">
+            <div class="current-time" id="currentTime"></div>
+            <div class="weather-info">
+                <i class="fas fa-cloud-sun"></i>
+                <span id="weatherStatus">加载中...</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主内容区域 -->
+    <div class="main-container">
+        <!-- 左侧面板 -->
+        <aside class="sidebar-left">
+            <div class="widget-panel">
+                <h3><i class="fas fa-layer-group"></i> 图层控制</h3>
+                <div class="widget-container">
+                    <div id="layerList"></div>
+                </div>
+                
+                <h3><i class="fas fa-search"></i> 位置搜索</h3>
+                <div class="widget-container">
+                    <div id="searchWidget"></div>
+                </div>
+                
+                <h3><i class="fas fa-info-circle"></i> 地图信息</h3>
+                <div class="info-stats">
+                    <div class="stat-item">
+                        <span class="stat-label">当前比例尺</span>
+                        <span id="currentScale" class="stat-value">1:100,000</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">中心坐标</span>
+                        <span id="centerCoords" class="stat-value">116.4, 39.9</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">地图级别</span>
+                        <span id="zoomLevel" class="stat-value">10</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- 地图区域 -->
+        <main class="map-container">
+            <div id="mapView"></div>
+            
+            <!-- 地图工具栏 -->
+            <div class="map-toolbar">
+                <button id="homeButton" class="tool-btn" title="回到初始位置">
+                    <i class="fas fa-home"></i>
+                </button>
+                <button id="locateButton" class="tool-btn" title="定位当前位置">
+                    <i class="fas fa-location-arrow"></i>
+                </button>
+                <button id="measureButton" class="tool-btn" title="测量工具">
+                    <i class="fas fa-ruler"></i>
+                </button>
+                <button id="printButton" class="tool-btn" title="打印地图">
+                    <i class="fas fa-print"></i>
+                </button>
+                <button id="fullscreenButton" class="tool-btn" title="全屏显示">
+                    <i class="fas fa-expand"></i>
+                </button>
+            </div>
+            
+            <!-- 比例尺控件 -->
+            <div id="scaleBar"></div>
+        </main>
+
+        <!-- 右侧面板 -->
+        <aside class="sidebar-right">
+            <div class="widget-panel">
+                <h3><i class="fas fa-map-legend"></i> 图例</h3>
+                <div class="widget-container">
+                    <div id="legend"></div>
+                </div>
+                
+                <h3><i class="fas fa-chart-bar"></i> 专题分析</h3>
+                <div class="analysis-panel">
+                    <div class="analysis-item">
+                        <label>选择分析类型：</label>
+                        <select id="analysisType" class="analysis-select">
+                            <option value="buffer">缓冲区分析</option>
+                            <option value="overlay">叠加分析</option>
+                            <option value="query">空间查询</option>
+                        </select>
+                    </div>
+                    <button id="runAnalysis" class="analysis-btn">
+                        <i class="fas fa-play"></i> 执行分析
+                    </button>
+                </div>
+                
+                <h3><i class="fas fa-bookmark"></i> 书签</h3>
+                <div class="bookmarks">
+                    <button class="bookmark-btn" data-location="beijing">
+                        <i class="fas fa-map-marker-alt"></i> 北京市
+                    </button>
+                    <button class="bookmark-btn" data-location="shanghai">
+                        <i class="fas fa-map-marker-alt"></i> 上海市
+                    </button>
+                    <button class="bookmark-btn" data-location="guangzhou">
+                        <i class="fas fa-map-marker-alt"></i> 广州市
+                    </button>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- 底图库区域 -->
+    <footer class="basemap-gallery">
+        <div class="basemap-header">
+            <h3><i class="fas fa-map"></i> 底图库</h3>
+            <div class="basemap-controls">
+                <button id="prevBasemap" class="control-btn" title="上一个">
+                    <i class="fas fa-chevron-left"></i>
+                </button>
+                <button id="nextBasemap" class="control-btn" title="下一个">
+                    <i class="fas fa-chevron-right"></i>
+                </button>
+            </div>
+        </div>
+        
+        <div class="basemap-container">
+            <div class="basemap-grid" id="basemapGrid">
+                <!-- 底图将通过JavaScript动态生成 -->
+            </div>
+        </div>
+        
+        <div class="footer-info">
+            <div class="copyright">
+                © 2024 WebGIS应用 | 使用ArcGIS API for JavaScript开发
+            </div>
+            <div class="system-info">
+                <span id="mapLoadStatus">地图加载完成</span>
+                <span class="separator">|</span>
+                <span id="featureCount">要素数量: 0</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- 弹窗容器 -->
+    <div id="popup" class="esri-popup">
+        <div class="popup-content">
+            <h3 id="popupTitle"></h3>
+            <div id="popupContent"></div>
+        </div>
+    </div>
+
+    <script>
+        // 等待页面和ArcGIS API加载完成
+        document.addEventListener('DOMContentLoaded', function() {
+            // 使用require加载ArcGIS模块
+            require([
+                "esri/Map",
+                "esri/views/MapView",
+                "esri/Basemap",
+                "esri/layers/FeatureLayer",
+                "esri/layers/MapImageLayer",
+                "esri/widgets/Search",
+                "esri/widgets/Legend",
+                "esri/widgets/LayerList",
+                "esri/widgets/ScaleBar",
+                "esri/widgets/Home",
+                "esri/widgets/Locate",
+                "esri/widgets/Print",
+                "esri/widgets/Fullscreen",
+                "esri/widgets/Measurement",
+                "esri/geometry/Point",
+                "esri/Graphic",
+                "esri/layers/GraphicsLayer"
+            ], function(
+                Map, MapView, Basemap, FeatureLayer, MapImageLayer,
+                Search, Legend, LayerList, ScaleBar, Home, Locate,
+                Print, Fullscreen, Measurement, Point, Graphic, GraphicsLayer
+            ) {
+                // 初始化地图
+                const map = new Map({
+                    basemap: "streets-vector"
+                });
+
+                // 创建地图视图
+                const view = new MapView({
+                    container: "mapView",
+                    map: map,
+                    center: [116.4, 39.9], // 北京
+                    zoom: 8,
+                    constraints: {
+                        minZoom: 3,
+                        maxZoom: 20
+                    },
+                    ui: {
+                        components: []
+                    }
+                });
+
+                // 添加专题图层 - 使用一个公开的FeatureLayer
+                const worldCitiesLayer = new FeatureLayer({
+                    url: "https://services.arcgis.com/P3ePLMYs2RVChkJx/arcgis/rest/services/World_Cities/FeatureServer/0",
+                    title: "世界主要城市",
+                    popupTemplate: {
+                        title: "{CITY_NAME}",
+                        content: [{
+                            type: "fields",
+                            fieldInfos: [
+                                { fieldName: "CNTRY_NAME", label: "国家" },
+                                { fieldName: "POP", label: "人口", format: { digitSeparator: true } },
+                                { fieldName: "CITY_NAME", label: "城市" }
+                            ]
+                        }]
+                    },
+                    renderer: {
+                        type: "simple",
+                        symbol: {
+                            type: "simple-marker",
+                            color: "#FF6B6B",
+                            size: 8,
+                            outline: {
+                                color: "white",
+                                width: 1
+                            }
+                        }
+                    }
+                });
+
+                // 添加一个行政区划图层
+                const chinaProvinceLayer = new MapImageLayer({
+                    url: "https://sampleserver6.arcgisonline.com/arcgis/rest/services/USA/MapServer",
+                    title: "行政区划示例",
+                    opacity: 0.8
+                });
+
+                // 添加图层到地图
+                map.addMany([worldCitiesLayer, chinaProvinceLayer]);
+
+                // 创建搜索微件
+                const searchWidget = new Search({
+                    view: view,
+                    container: "searchWidget"
+                });
+
+                // 创建图例微件
+                const legend = new Legend({
+                    view: view,
+                    container: "legend"
+                });
+
+                // 创建图层列表微件
+                const layerList = new LayerList({
+                    view: view,
+                    container: "layerList"
+                });
+
+                // 创建比例尺微件
+                const scaleBar = new ScaleBar({
+                    view: view,
+                    unit: "metric",
+                    container: "scaleBar"
+                });
+
+                // 创建Home微件
+                const homeBtn = document.getElementById("homeButton");
+                const homeWidget = new Home({
+                    view: view
+                });
+                homeBtn.addEventListener("click", () => {
+                    homeWidget.go();
+                });
+
+                // 创建定位微件
+                const locateBtn = document.getElementById("locateButton");
+                const locateWidget = new Locate({
+                    view: view
+                });
+                locateBtn.addEventListener("click", () => {
+                    locateWidget.locate();
+                });
+
+                // 创建测量微件
+                const measureBtn = document.getElementById("measureButton");
+                const measureWidget = new Measurement({
+                    view: view
+                });
+                measureBtn.addEventListener("click", () => {
+                    measureWidget.activeTool = "distance";
+                });
+
+                // 创建打印微件
+                const printBtn = document.getElementById("printButton");
+                const printWidget = new Print({
+                    view: view,
+                    printServiceUrl: "https://utility.arcgisonline.com/arcgis/rest/services/Utilities/PrintingTools/GPServer/Export%20Web%20Map%20Task"
+                });
+                printBtn.addEventListener("click", () => {
+                    printWidget.print();
+                });
+
+                // 全屏功能
+                const fullscreenBtn = document.getElementById("fullscreenButton");
+                const fullscreenWidget = new Fullscreen({
+                    view: view
+                });
+                fullscreenBtn.addEventListener("click", () => {
+                    fullscreenWidget.toggle();
+                });
+
+                // 定义底图库
+                const basemaps = [
+                    {
+                        id: "streets-vector",
+                        title: "街道图",
+                        thumbnail: "https://www.arcgis.com/sharing/rest/content/items/3d2e0d8b6c4e4b6e8f0b3c2a9b0a9a9c/resources/styles/root.json?f=json"
+                    },
+                    {
+                        id: "topo-vector",
+                        title: "地形图",
+                        thumbnail: "https://www.arcgis.com/sharing/rest/content/items/7dc6cea0b1764a1f9af2e679f642f0f5/resources/styles/root.json?f=json"
+                    },
+                    {
+                        id: "satellite",
+                        title: "卫星影像",
+                        thumbnail: "https://www.arcgis.com/sharing/rest/content/items/5e9b3681f7b2411fa19c63b0a2c94b10/resources/styles/root.json?f=json"
+                    },
+                    {
+                        id: "dark-gray-vector",
+                        title: "深灰色",
+                        thumbnail: "https://www.arcgis.com/sharing/rest/content/items/5e9b3681f7b2411fa19c63b0a2c94b10/resources/styles/root.json?f=json"
+                    },
+                    {
+                        id: "gray-vector",
+                        title: "浅灰色",
+                        thumbnail: "https://www.arcgis.com/sharing/rest/content/items/5e9b3681f7b2411fa19c63b0a2c94b10/resources/styles/root.json?f=json"
+                    },
+                    {
+                        id: "osm",
+                        title: "OpenStreetMap",
+                        thumbnail: "https://www.arcgis.com/sharing/rest/content/items/5e9b3681f7b2411fa19c63b0a2c94b10/resources/styles/root.json?f=json"
+                    },
+                    {
+                        id: "hybrid",
+                        title: "混合地图",
+                        thumbnail: "https://www.arcgis.com/sharing/rest/content/items/5e9b3681f7b2411fa19c63b0a2c94b10/resources/styles/root.json?f=json"
+                    },
+                    {
+                        id: "terrain",
+                        title: "地形图",
+                        thumbnail: "https://www.arcgis.com/sharing/rest/content/items/5e9b3681f7b2411fa19c63b0a2c94b10/resources/styles/root.json?f=json"
+                    }
+                ];
+
+                // 生成底图库
+                const basemapGrid = document.getElementById("basemapGrid");
+                let currentBasemapIndex = 0;
+
+                function createBasemapGallery() {
+                    basemaps.forEach((basemap, index) => {
+                        const basemapItem = document.createElement("div");
+                        basemapItem.className = `basemap-item ${index === 0 ? 'active' : ''}`;
+                        basemapItem.innerHTML = `
+                            <div class="basemap-thumb" style="background: linear-gradient(135deg, ${getRandomColor()}, ${getRandomColor()})"></div>
+                            <div class="basemap-label">${basemap.title}</div>
+                        `;
+                        
+                        basemapItem.addEventListener("click", () => {
+                            map.basemap = basemap.id;
+                            document.querySelectorAll(".basemap-item").forEach(item => {
+                                item.classList.remove("active");
+                            });
+                            basemapItem.classList.add("active");
+                            currentBasemapIndex = index;
+                        });
+                        
+                        basemapGrid.appendChild(basemapItem);
+                    });
+                }
+                
+                function getRandomColor() {
+                    const colors = ['#667eea', '#764ba2', '#f093fb', '#f5576c', '#4facfe', '#00f2fe', '#43e97b', '#38f9d7', '#fa709a', '#fee140'];
+                    return colors[Math.floor(Math.random() * colors.length)];
+                }
+
+                // 底图切换控制
+                document.getElementById("prevBasemap").addEventListener("click", () => {
+                    currentBasemapIndex = (currentBasemapIndex - 1 + basemaps.length) % basemaps.length;
+                    switchBasemap(currentBasemapIndex);
+                });
+
+                document.getElementById("nextBasemap").addEventListener("click", () => {
+                    currentBasemapIndex = (currentBasemapIndex + 1) % basemaps.length;
+                    switchBasemap(currentBasemapIndex);
+                });
+
+                function switchBasemap(index) {
+                    map.basemap = basemaps[index].id;
+                    document.querySelectorAll(".basemap-item").forEach((item, i) => {
+                        item.classList.toggle("active", i === index);
+                    });
+                }
+
+                // 更新地图信息
+                function updateMapInfo() {
+                    const scale = view.scale;
+                    const center = view.center;
+                    
+                    document.getElementById("currentScale").textContent = `1:${Math.round(scale).toLocaleString()}`;
+                    document.getElementById("centerCoords").textContent = 
+                        `${center.longitude.toFixed(4)}, ${center.latitude.toFixed(4)}`;
+                    document.getElementById("zoomLevel").textContent = Math.round(view.zoom);
+                }
+
+                // 书签功能
+                const bookmarks = {
+                    beijing: { center: [116.4, 39.9], zoom: 8 },
+                    shanghai: { center: [121.47, 31.23], zoom: 9 },
+                    guangzhou: { center: [113.27, 23.13], zoom: 9 }
+                };
+
+                document.querySelectorAll(".bookmark-btn").forEach(btn => {
+                    btn.addEventListener("click", () => {
+                        const location = btn.dataset.location;
+                        const bookmark = bookmarks[location];
+                        if (bookmark) {
+                            view.goTo({
+                                center: bookmark.center,
+                                zoom: bookmark.zoom
+                            });
+                        }
+                    });
+                });
+
+                // 分析功能
+                document.getElementById("runAnalysis").addEventListener("click", () => {
+                    const analysisType = document.getElementById("analysisType").value;
+                    alert(`执行${getAnalysisName(analysisType)}分析功能`);
+                });
+
+                function getAnalysisName(type) {
+                    const names = {
+                        buffer: "缓冲区",
+                        overlay: "叠加",
+                        query: "空间查询"
+                    };
+                    return names[type] || "未知";
+                }
+
+                // 更新当前时间
+                function updateTime() {
+                    const now = new Date();
+                    const options = { 
+                        year: 'numeric', 
+                        month: 'long', 
+                        day: 'numeric',
+                        weekday: 'long',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        second: '2-digit'
+                    };
+                    document.getElementById("currentTime").textContent = 
+                        now.toLocaleDateString('zh-CN', options);
+                }
+
+                // 模拟天气信息
+                function updateWeather() {
+                    const weathers = ["晴", "多云", "阴", "小雨", "中雨", "大雨"];
+                    const randomWeather = weathers[Math.floor(Math.random() * weathers.length)];
+                    const temp = Math.floor(Math.random() * 10) + 15;
+                    document.getElementById("weatherStatus").textContent = 
+                        `${randomWeather} ${temp}°C`;
+                }
+
+                // 地图加载完成后的初始化
+                view.when(() => {
+                    console.log("地图加载完成");
+                    createBasemapGallery();
+                    
+                    // 监听视图变化
+                    view.watch("stationary", (isStationary) => {
+                        if (isStationary) {
+                            updateMapInfo();
+                        }
+                    });
+
+                    // 更新要素数量
+                    worldCitiesLayer.when(() => {
+                        document.getElementById("featureCount").textContent = 
+                            `要素数量: ${worldCitiesLayer.sourceJSON?.featureSet?.features?.length || 0}`;
+                    });
+
+                    // 初始更新
+                    updateTime();
+                    updateWeather();
+                    updateMapInfo();
+                    
+                    // 设置定时更新
+                    setInterval(updateTime, 1000);
+                    setInterval(updateWeather, 300000); // 5分钟更新一次天气
+                    
+                    // 显示加载完成状态
+                    document.getElementById("mapLoadStatus").textContent = "地图加载完成";
+                });
+
+                // 错误处理
+                view.when().catch(error => {
+                    console.error("地图加载错误:", error);
+                    document.getElementById("mapLoadStatus").textContent = "地图加载失败";
+                    document.getElementById("mapLoadStatus").style.color = "#ff4444";
+                });
+            });
+        });
+    </script>
+</body>
+</html>
